@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+  <title>Lockfile Explorer</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23594adf' rx='8'/%3E%3Cpath d='M8 16 23 8M8 16l15 8' stroke='white' stroke-width='2'/%3E%3Cg fill='white'%3E%3Ccircle cx='8' cy='16' r='3.7'/%3E%3Ccircle cx='23' cy='8' r='3.7'/%3E%3Ccircle cx='23' cy='24' r='3.7'/%3E%3C/g%3E%3C/svg%3E">
+  <link href="style.css" rel="stylesheet">
+  <script defer src="parser.js"></script>
+  <script defer src="analysis.js"></script>
+  <script defer src="sample.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="shell top">
+      <a class="brand" href="./index.html" title="Return to the file picker">
+        <svg width="33" height="33" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" fill="currentColor" rx="9"/>
+          <path d="M8.5 16 23 8M8.5 16 23 24" stroke="white" stroke-width="2.25"/>
+          <g fill="white"><circle cx="8.5" cy="16" r="3.6"/><circle cx="23" cy="8" r="3.6"/><circle cx="23" cy="24" r="3.6"/></g>
+        </svg>
+        Lockfile Explorer
+      </a>
+      <div id="project" hidden></div>
+      <div class="actions">
+        <button type="button" class="plain" data-action="guide" aria-label="How it works"><i data-icon="help"></i><span>How it works</span></button>
+        <button type="button" class="primary small" id="open" data-action="open" hidden><i data-icon="folder"></i>Open file</button>
+        <input type="file" id="file" accept=".json,application/json" hidden>
+      </div>
+    </div>
+  </header>
+  <main class="shell">
+    <p id="error" role="alert" hidden></p>
+    <section id="welcome" aria-labelledby="intro">
+      <div class="intro">
+        <h1 id="intro">Explore your<br><span>dependencies</span></h1>
+        <p>Trace why a package is installed and see which other packages you could remove with it.</p>
+        <div id="drop">
+          <i data-icon="upload"></i>
+          <strong>Drop your <code>package-lock.json</code> here</strong>
+          <div class="buttons">
+            <button type="button" class="primary" data-action="open"><i data-icon="folder"></i>Choose file</button>
+            <button type="button" class="secondary" data-action="demo">Try example <i data-icon="arrow"></i></button>
+          </div>
+        </div>
+        <div class="privacy"><i data-icon="lock"></i>Your file stays in this browser.</div>
+      </div>
+      <div id="preview" aria-label="Open the example at a specific package"></div>
+    </section>
+    <div id="explorer" hidden>
+      <div id="notice" hidden></div>
+      <div class="workspace">
+        <aside class="panel" id="sidebar">
+          <div class="finder">
+            <div class="row"><h2>Packages <span id="total" class="count"></span></h2><button class="plain filters" data-action="filters" aria-label="Filter packages" aria-expanded="false"><i data-icon="filter"></i></button></div>
+            <label class="search"><i data-icon="search"></i><input id="search" type="search" placeholder="Find any package" aria-label="Find any package" autocomplete="off" spellcheck="false"><kbd>/</kbd></label>
+            <div id="filters" hidden>
+              <label>Declared by<select id="workspace"></select></label>
+              <label>Dependency type<select id="kind"><option value="">All types</option><option value="prod">Production</option><option value="dev">Development</option><option value="optional">Optional</option><option value="peer">Peer</option></select></label>
+            </div>
+            <div class="switch" id="modes" role="group" aria-label="Show packages">
+              <button data-mode="direct" aria-pressed="true">Direct</button>
+              <button data-mode="all" aria-pressed="false">All</button>
+              <button data-mode="multiple" aria-pressed="false" title="Packages installed at multiple versions">Multi-version</button>
+            </div>
+          </div>
+          <div class="list-heading row">
+            <span id="matches"></span>
+            <label class="sort"><select aria-label="Sort packages by" id="sort"></select><i data-icon="down"></i></label>
+          </div>
+          <div id="list" class="scroll"></div>
+        </aside>
+        <section id="inspector" class="panel" aria-label="Package details">
+          <div id="selection"></div>
+          <nav id="tabs" aria-label="Package views"></nav>
+          <div id="view"></div>
+        </section>
+      </div>
+    </div>
+    <noscript>Enable JavaScript to explore a lockfile locally.</noscript>
+  </main>
+  <div id="overlay" hidden><div><i data-icon="upload"></i>Drop package-lock.json to open</div></div>
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <div class="row"><h2 id="dialog-title"></h2><button class="icon" data-action="close" aria-label="Close"><i data-icon="x"></i></button></div>
+    <div id="dialog-content"></div>
+  </dialog>
+  <div id="status" role="status" class="sr"></div>
+</body>
+</html>
