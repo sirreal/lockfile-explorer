@@ -53,16 +53,17 @@ preview();
 
 let graph, packages, selected, tab, mode, historyList, cursor, matches, shown, impact, routes;
 let loadId = 0;
-const kinds = { prod: 'Production', dev: 'Dev', optional: 'Optional', peer: 'Peer', 'optional-peer': 'Optional peer' };
+const kinds = { prod: 'Production', dev: 'Dev', regular: 'Regular', optional: 'Optional', peer: 'Peer', 'optional-peer': 'Optional peer' };
 const sortNames = { impact: 'Removal impact', parents: 'Required by', name: 'Name', children: 'Dependencies' };
 const byName = (a,b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version, 'en', {numeric:true}) || a.id.localeCompare(b.id);
 const parents = id => graph.incoming.get(id) || [];
 const groupFor = node => graph.copies.get(node.actualName || node.name) || [];
-const locationOf = node => node.id || 'Project root';
+const locationOf = node => node.location || node.id || 'Project root';
 const nodeRef = node => `data-node="${node.index}" title="${esc(locationOf(node))}"`;
 const badge = (text,style = '') => `<span class="badge ${style}">${esc(text)}</span>`;
 const tag = kind => badge(kinds[kind], kind);
-const tagList = edges => [...new Set(edges.map(edge => edge.kind))].map(tag).join('');
+const tagList = edges => [...new Set(edges.map(edge => edge.kind))].map(kind =>
+  kind === 'regular' ? badge('Direct', 'direct') : tag(kind)).join('');
 const empty = text => `<p class="empty">${esc(text)}</p>`;
 const option = (key, label) => `<option value="${esc(key)}">${esc(label)}</option>`;
 
@@ -79,9 +80,12 @@ function load(lock, demo = false, start) {
   $('#explorer').hidden = $('#open').hidden = $('#project').hidden = false;
   document.title = graph.name + ' · Lockfile Explorer';
   $('#project').innerHTML = `<button data-node="${graph.nodes.get('').index}" title="Show the project root">${icon('folder')}<strong>${esc(graph.name)}</strong></button>
-    ${demo ? badge('Example','example') : ''}<span class="format">Lockfile v${graph.version}</span>`;
+    ${demo ? badge('Example','example') : ''}<span class="format">${graph.manager} · lockfile v${esc(graph.version)}</span>`;
   $('#total').textContent = number(packages.length - 1);
   const issues = graph.warnings.map(esc);
+  if (graph.inferred.length) {
+    issues.push(`<button data-action="inferred">${count(graph.inferred.length, 'inferred match', 'inferred matches')}${icon('right',14)}</button>`);
+  }
   if (graph.missing.length) {
     const required = graph.missing.filter(e => !e.kind.startsWith('optional')).length;
     issues.push(`<button data-action="missing">${count(graph.missing.length, 'unresolved declaration')}${required ? ' (' + number(required) + ' required)' : ' (all optional)'}${icon('right',14)}</button>`);
@@ -91,6 +95,11 @@ function load(lock, demo = false, start) {
   $('#workspace').innerHTML = option('', 'All projects') + graph.roots.map(id => graph.nodes.get(id)).sort(byName)
     .map(node => option(node.index, node.name + (node.id ? '' : ' (root)'))).join('');
   $('#workspace').parentElement.hidden = graph.roots.length < 2;
+  const types = new Set(packages.flatMap(node => node.edges.map(edge => edge.kind)));
+  if (types.has('optional-peer')) types.add('peer').add('optional');
+  $('#kind').innerHTML = option('', 'All types') + Object.keys(kinds)
+    .filter(key => key !== 'optional-peer' && types.has(key))
+    .map(key => option(key, key === 'dev' ? 'Development' : kinds[key])).join('');
   $('#kind').value = $('#search').value = '';
   setFilters(false);
   setMode(graph.direct.size ? 'direct' : 'all');
@@ -107,13 +116,13 @@ function showError(message) {
 
 async function readFile(files) {
   const id = ++loadId;
-  if (files.length !== 1) return showError('Choose one package-lock.json file.');
+  if (files.length !== 1) return showError('Choose one lockfile at a time.');
   const file = files[0];
   $('#status').textContent = 'Reading file…';
   try {
     const text = await file.text();
     if (id !== loadId) return;
-    load(JSON.parse(text.replace(/^\uFEFF/, '')));
+    load(text);
   } catch (error) {
     $('#status').textContent = '';
     showError(error instanceof SyntaxError ? 'Invalid JSON. Choose a complete package-lock.json file.' : error.message);
@@ -152,7 +161,8 @@ function filterList() {
   matches = packages.filter(node => {
     if (node.id === '' || (mode === 'direct' && !graph.direct.has(node.id)) ||
       (mode === 'multiple' && !graph.multiple.has(node.id))) return false;
-    if (query && ![node.name, node.actualName, node.name + '@' + node.version, node.id].some(str => str?.toLowerCase().includes(query))) return false;
+    if (query && ![node.name, node.actualName, node.name + '@' + node.version, locationOf(node), ...(node.selectors || [])]
+      .some(str => str?.toLowerCase().includes(query))) return false;
     if (!kind && !source) return true;
     const incoming = mode === 'direct' ? graph.direct.get(node.id) : parents(node.id);
     return incoming.some(e => (!source || e.from === packages[source].id) &&
@@ -219,6 +229,9 @@ function renderTab(value) {
   if (impact) tabs.push(['impact','Removal impact','bars']);
   $('#tabs').innerHTML = tabs.map(([key,label,symbol]) =>
     `<button data-tab="${key}" aria-pressed="${tab === key}">${icon(symbol,16)}${label}</button>`).join('');
+  if (selected.peers?.length) {
+    $('#tabs').insertAdjacentHTML('beforeend', `<button data-action="peers">Peers (${number(selected.peers.length)})</button>`);
+  }
   $('#view').scrollTop = 0;
   $('#view').className = tab;
   observer.disconnect();
@@ -241,9 +254,10 @@ function connectionGroup(side) {
     const node = graph.nodes.get(before ? edge.from : edge.to);
     if (!node) return `<div class="node missing"><strong>${esc(edge.name)}</strong><small>Unresolved · ${kinds[edge.kind]}</small></div>`;
     const type = node.id === '' ? 'Project' : graph.projects.has(node.id) ? 'Workspace' : node.version;
+    const info = [type, ['prod','regular'].includes(edge.kind) ? '' : kinds[edge.kind], edge.inferred ? 'Inferred' : ''];
     return `<button class="node" ${nodeRef(node)}>
       ${icon(graph.projects.has(node.id) ? 'folder' : 'package',18)}
-      <span><strong>${esc(node.name)}</strong><small>${esc(type)}${edge.kind === 'prod' ? '' : ' · '+kinds[edge.kind]}</small></span>
+      <span><strong>${esc(node.name)}</strong><small>${esc(info.filter(Boolean).join(' · '))}</small></span>
     </button>`;
   }).join('');
   return `<div class="branch ${side}">
@@ -326,7 +340,7 @@ function renderPaths() {
     $('#more-paths')?.remove();
     $('#paths').insertAdjacentHTML('beforeend',slice.map(path => {
       const first = path[0];
-      return `<div class="route"><div>${tag(first.kind)} <span>${esc(first.name)}@${esc(first.range)}</span></div>
+      return `<div class="route"><div>${tagList([first])} ${path.some(edge => edge.inferred) ? badge('Inferred match','optional') : ''} <span>${esc(first.name)}@${esc(first.range)}</span></div>
         <div>${chip(graph.nodes.get(first.from))}${path.map(edge => icon('arrow',14)+chip(graph.nodes.get(edge.to))).join('')}</div>
       </div>`;
     }).join(''));
@@ -348,7 +362,7 @@ function renderImpact() {
   const times = graph.direct.get(selected.id).length;
   $('#view').innerHTML = `<div class="page">
     <h3>If you remove ${esc(selected.name)}</h3>
-    <p>${times === 1 ? 'Remove its direct declaration' : 'Remove all '+number(times)+' direct declarations for this install'} and keep every other dependency fixed. Check the code before removing it.</p>
+    <p>${times === 1 ? 'Remove its direct declaration' : 'Remove all '+number(times)+' direct declarations for this package'} and keep every other dependency fixed. Check the code before removing it.</p>
     ${bar()}
     <div class="outcomes">
       <button data-outcome="lost"><i class="dot purple"></i>Would leave <b>${number(impact.lost.length)}</b></button>
@@ -361,8 +375,8 @@ function renderImpact() {
 
 function showOutcome(key) {
   for (const btn of $$('[data-outcome]')) btn.setAttribute('aria-pressed', String(btn.dataset.outcome === key));
-  $('#why').textContent = key === 'lost' ? 'Only this direct dependency leads to these installs.' :
-    'Another path or a workspace keeps these installs. Select one to trace its paths.';
+  $('#why').textContent = key === 'lost' ? 'Only this direct dependency leads to these packages.' :
+    'Another path or a workspace keeps these packages. Select one to trace its paths.';
   const rows = impact[key];
   $('#outcomes').innerHTML = rows.length ? '' : empty(key === 'lost' ? 'Every package still has a path.' : 'No other paths remain.');
   let end = 0;
@@ -387,16 +401,20 @@ function dialog(title, content) {
 }
 
 function showEdges(action) {
-  const missing = action === 'missing', before = action === 'before';
-  const edges = missing ? graph.missing : before ? parents(selected.id) : selected.edges;
-  const title = missing ? 'Unresolved declarations' : (before ? 'Required by' : 'Dependencies of') + ' ' + selected.name;
-  const note = missing ? '<p>The lockfile has no matching install for these declarations. Optional dependencies may be absent. Counts exclude unresolved edges.</p>' : '';
+  const before = action === 'before';
+  const report = action === 'missing' || action === 'inferred';
+  const edges = report ? graph[action] : before ? parents(selected.id) : selected.edges;
+  const title = action === 'inferred' ? 'Inferred matches' : action === 'missing' ? 'Unresolved declarations' :
+    (before ? 'Required by' : 'Dependencies of') + ' ' + selected.name;
+  const note = action === 'inferred' ?
+    '<p>These requests have no exact match. Only one resolution has the requested name. Counts include that resolution even when the version differs from the range. Select a package to see what it requests.</p>' :
+    action === 'missing' ? '<p>These declarations have no unique match in the lockfile. Optional dependencies may be absent. Counts exclude unresolved edges.</p>' : '';
   dialog(`${title} (${number(edges.length)})`, note + (edges.length > 10 ?
     `<label class="search"><i>${icon('search')}</i><input type="search" id="find-edge" placeholder="Filter by name or version" aria-label="Filter connections"></label>` : '') + '<div id="edge-list"></div>');
   function show() {
     const query = $('#find-edge')?.value.toLowerCase();
     const source = edges.filter(edge => {
-      const node = graph.nodes.get(missing || before ? edge.from : edge.to);
+      const node = graph.nodes.get(report || before ? edge.from : edge.to);
       return !query || [node?.name,node?.version,edge.name,edge.range].some(s => s?.toLowerCase().includes(query));
     });
     $('#edge-list').innerHTML = source.length ? '' : empty('No connections found.');
@@ -406,8 +424,9 @@ function showEdges(action) {
       end += batch.length;
       $('#more-edges')?.remove();
       $('#edge-list').insertAdjacentHTML('beforeend',batch.map(edge => {
-        const node = graph.nodes.get(missing || before ? edge.from : edge.to);
-        const info = `${kinds[edge.kind]} · ${edge.name}@${edge.range}`;
+        const node = graph.nodes.get(report || before ? edge.from : edge.to);
+        const inferred = edge.inferred ? ' · Inferred ' + graph.nodes.get(edge.to).version : '';
+        const info = `${kinds[edge.kind]} · ${edge.name}@${edge.range}${inferred}`;
         return node ? packageRow(node,info) : `<p class="absent">${esc(info)} · Unresolved</p>`;
       }).join(''));
       if (end < source.length) {
@@ -423,15 +442,17 @@ function showEdges(action) {
 
 const guide = `<div class="guide">
   <h3>Open a lockfile</h3>
-  <p>Drop a project’s <code>package-lock.json</code> anywhere or choose a file. It stays in this tab. The example uses a shortened graph.</p>
+  <p>Drop a <code>package-lock.json</code> or <code>yarn.lock</code> anywhere or choose a file. It stays in this tab. The example uses a shortened graph.</p>
+  <h3>Yarn lockfiles</h3>
+  <p>Each resolution counts once, even if several requests select it. Yarn combines production and development dependencies. Peer ranges appear separately because their providers depend on the parent. Yarn Classic lacks project declarations, so the explorer estimates direct dependencies.</p>
   <h3>Find a dependency</h3>
   <p><b>Direct</b> lists packages declared by the project or a workspace. Its bars compare removal counts. <b>All</b> includes indirect dependencies. <b>Multi-version</b> shows installs of packages with more than one version. Press <kbd>/</kbd> to search all packages.</p>
   <h3>Follow a path</h3>
   <p>Arrows run from a package to what it requires. Select a neighbor to move through the graph. Select a column heading for the full list and requested versions. <b>Paths</b> traces a package back to project and workspace declarations.</p>
   <h3>Estimate removal impact</h3>
-  <p>Each install path counts once. Removing all direct declarations for the selected install would leave some packages with no path from any project or workspace. The count includes the selected package if it also loses its last path.</p>
+  <p>Removing all direct declarations for the selected package can leave other packages with no path from any project or workspace. The count includes the selected package if it also loses its last path. npm counts each install path once.</p>
   <p>Filters change the list only. Counts include resolved development, peer and optional dependencies. Every workspace stays. The calculation stops at workspace boundaries and keeps the rest of the graph fixed.</p>
-  <p>A lockfile cannot show whether code uses a dependency or predict how npm will resolve a new install. Check imports, scripts and configuration before removing a package.</p>
+  <p>A lockfile cannot show whether code uses a dependency or predict a new install. Check imports, scripts and configuration before removing a package.</p>
 </div>`;
 
 const actions = {
@@ -446,13 +467,17 @@ const actions = {
   before: () => showEdges('before'),
   after: () => showEdges('after'),
   missing: () => showEdges('missing'),
-  copies: () => dialog('Installed copies',groupFor(selected).map(node => packageRow(node)).join('')),
+  inferred: () => showEdges('inferred'),
+  peers: () => dialog('Peer requirements', '<p>These ranges do not identify a provider for each parent. They do not affect removal counts.</p>' +
+    selected.peers.map(peer => `<p class="absent">${tag(peer.kind)} ${esc(peer.name)} <code>${esc(peer.range)}</code></p>`).join('')),
+  copies: () => dialog(graph.manager === 'npm' ? 'Installed copies' : 'Resolutions',groupFor(selected).map(node => packageRow(node)).join('')),
   details: () => {
     const declared = graph.direct.get(selected.id) || [];
     dialog(selected.name,`<div class="guide">
       ${selected.actualName ? `<h3>Package name</h3><p>${esc(selected.actualName)}</p>` : ''}
       ${selected.version ? `<h3>Version</h3><p>${esc(selected.version)}</p>` : ''}
-      <h3>Location</h3><p><code>${esc(locationOf(selected))}</code></p>
+      <h3>${graph.manager === 'npm' ? 'Location' : 'Resolution'}</h3><p><code>${esc(locationOf(selected))}</code></p>
+      ${selected.selectors?.length ? `<h3>Requests</h3><p>${selected.selectors.map(key => `<code>${esc(key)}</code>`).join('<br>')}</p>` : ''}
       ${selected.deprecated ? `<h3>Deprecated</h3><p>${esc(selected.deprecated)}</p>` : ''}
       ${declared.length ? `<h3>Declared by</h3>${declared.map(edge => packageRow(graph.nodes.get(edge.from),kinds[edge.kind]+' · '+edge.name+'@'+edge.range)).join('')}` : ''}
     </div>`);
