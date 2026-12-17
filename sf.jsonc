@@ -5,6 +5,6 @@
   },
   "meta": {
     "title": "Lockfile Explorer",
-    "description": "Explore an npm or Yarn lockfile in the browser: trace why a package is installed and see what removing a dependency would remove with it."
+    "description": "Explore an npm, Yarn or pnpm lockfile in the browser. Trace why a package is installed and see what removing a dependency would remove with it."
   }
 }

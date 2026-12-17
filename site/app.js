@@ -59,6 +59,7 @@ const byName = (a,b) => a.name.localeCompare(b.name) || a.version.localeCompare(
 const parents = id => graph.incoming.get(id) || [];
 const groupFor = node => graph.copies.get(node.actualName || node.name) || [];
 const locationOf = node => node.location || node.id || 'Project root';
+const versionLabel = node => node.copy ? `${node.version} · copy ${node.copy}` : node.version;
 const nodeRef = node => `data-node="${node.index}" title="${esc(locationOf(node))}"`;
 const badge = (text,style = '') => `<span class="badge ${style}">${esc(text)}</span>`;
 const tag = kind => badge(kinds[kind], kind);
@@ -161,7 +162,7 @@ function filterList() {
   matches = packages.filter(node => {
     if (node.id === '' || (mode === 'direct' && !graph.direct.has(node.id)) ||
       (mode === 'multiple' && !graph.multiple.has(node.id))) return false;
-    if (query && ![node.name, node.actualName, node.name + '@' + node.version, locationOf(node), ...(node.selectors || [])]
+    if (query && ![node.name, node.actualName, node.name + '@' + node.version, locationOf(node), ...(node.selectors || []), ...(node.aliases || [])]
       .some(str => str?.toLowerCase().includes(query))) return false;
     if (!kind && !source) return true;
     const incoming = mode === 'direct' ? graph.direct.get(node.id) : parents(node.id);
@@ -189,7 +190,7 @@ function appendRows() {
       (!graph.isReachable(node.id) ? badge('No path') : '');
     return `<button class="result" ${nodeRef(node)} aria-current="${node === selected}">
       <span class="row"><strong>${esc(node.name)}</strong>${sort !== 'name' ? `<b title="${sortNames[sort]}">${number(value)}</b>` : ''}</span>
-      <span class="meta"><span class="version">${esc(node.version)}</span>${labels}</span>
+      <span class="meta"><span class="version">${esc(versionLabel(node))}</span>${labels}</span>
       ${sort === 'impact' ? `<span class="bar"><span style="width:${max ? value/max*100 : 0}%"></span></span>` : ''}
     </button>`;
   }).join('') + (shown < matches.length ? `<button id="more" class="plain" data-action="more">Show more ${icon('down',14)}</button>` : ''));
@@ -213,7 +214,7 @@ function select(id, record = true) {
     </div>
     <div class="identity">
       <h2 title="${esc(selected.name)}">${esc(selected.name)}</h2>
-      <span class="version">${esc(selected.version)}</span>
+      <span class="version" title="${esc(locationOf(selected))}">${esc(versionLabel(selected))}</span>
       ${label}
     </div>
     ${copies.length > 1 ? `<button class="plain copies" data-action="copies">${icon('layers',15)}${count(copies.length,'copy','copies')}</button>` : ''}
@@ -253,7 +254,7 @@ function connectionGroup(side) {
   const cards = edges.slice(0,limit).map(edge => {
     const node = graph.nodes.get(before ? edge.from : edge.to);
     if (!node) return `<div class="node missing"><strong>${esc(edge.name)}</strong><small>Unresolved · ${kinds[edge.kind]}</small></div>`;
-    const type = node.id === '' ? 'Project' : graph.projects.has(node.id) ? 'Workspace' : node.version;
+    const type = node.id === '' ? 'Project' : graph.projects.has(node.id) ? 'Workspace' : versionLabel(node);
     const info = [type, ['prod','regular'].includes(edge.kind) ? '' : kinds[edge.kind], edge.inferred ? 'Inferred' : ''];
     return `<button class="node" ${nodeRef(node)}>
       ${icon(graph.projects.has(node.id) ? 'folder' : 'package',18)}
@@ -288,7 +289,7 @@ function renderGraph() {
       ${connectionGroup('before')}
       <button class="focus-node" data-action="details" title="${esc(locationOf(selected))}">
         ${icon(graph.projects.has(selected.id) ? 'folder' : 'package',26)}
-        <strong>${esc(selected.name).replaceAll('/', '/<wbr>')}</strong><span>${esc(selected.version)}</span>
+        <strong>${esc(selected.name).replaceAll('/', '/<wbr>')}</strong><span>${esc(versionLabel(selected))}</span>
       </button>
       ${connectionGroup('after')}
     </div><div class="summary">${summary}</div>`;
@@ -320,7 +321,7 @@ function draw() {
 const observer = new ResizeObserver(draw);
 
 function chip(node) {
-  return `<button class="chip" ${nodeRef(node)}>${esc(node.name)} <span class="version">${esc(node.version)}</span></button>`;
+  return `<button class="chip" ${nodeRef(node)}>${esc(node.name)} <span class="version">${esc(versionLabel(node))}</span></button>`;
 }
 
 function renderPaths() {
@@ -354,7 +355,7 @@ function renderPaths() {
 
 function packageRow(node, note = '') {
   return `<button class="package-row" ${nodeRef(node)}>${icon('package',18)}
-    <span><strong>${esc(node.name)}</strong> <span class="version">${esc(node.version)}</span>
+    <span><strong>${esc(node.name)}</strong> <span class="version">${esc(versionLabel(node))}</span>
     <small>${esc(note || locationOf(node))}</small></span>${icon('right')}</button>`;
 }
 
@@ -406,8 +407,10 @@ function showEdges(action) {
   const edges = report ? graph[action] : before ? parents(selected.id) : selected.edges;
   const title = action === 'inferred' ? 'Inferred matches' : action === 'missing' ? 'Unresolved declarations' :
     (before ? 'Required by' : 'Dependencies of') + ' ' + selected.name;
+  const localLinks = action === 'missing' && edges.some(edge => edge.link);
   const note = action === 'inferred' ?
     '<p>These requests have no exact match. Only one resolution has the requested name. Counts include that resolution even when the version differs from the range. Select a package to see what it requests.</p>' :
+    localLinks ? '<p>Local links resolve only when the lockfile lists the target project. Counts exclude all unresolved declarations.</p>' :
     action === 'missing' ? '<p>These declarations have no unique match in the lockfile. Optional dependencies may be absent. Counts exclude unresolved edges.</p>' : '';
   dialog(`${title} (${number(edges.length)})`, note + (edges.length > 10 ?
     `<label class="search"><i>${icon('search')}</i><input type="search" id="find-edge" placeholder="Filter by name or version" aria-label="Filter connections"></label>` : '') + '<div id="edge-list"></div>');
@@ -415,7 +418,7 @@ function showEdges(action) {
     const query = $('#find-edge')?.value.toLowerCase();
     const source = edges.filter(edge => {
       const node = graph.nodes.get(report || before ? edge.from : edge.to);
-      return !query || [node?.name,node?.version,edge.name,edge.range].some(s => s?.toLowerCase().includes(query));
+      return !query || [node?.name,node?.version,edge.name,edge.range,edge.link].some(s => s?.toLowerCase().includes(query));
     });
     $('#edge-list').innerHTML = source.length ? '' : empty('No connections found.');
     let end = 0;
@@ -426,7 +429,8 @@ function showEdges(action) {
       $('#edge-list').insertAdjacentHTML('beforeend',batch.map(edge => {
         const node = graph.nodes.get(report || before ? edge.from : edge.to);
         const inferred = edge.inferred ? ' · Inferred ' + graph.nodes.get(edge.to).version : '';
-        const info = `${kinds[edge.kind]} · ${edge.name}@${edge.range}${inferred}`;
+        const link = edge.link && edge.link !== edge.range ? ' · ' + edge.link : '';
+        const info = `${kinds[edge.kind]} · ${edge.name}@${edge.range}${link}${inferred}`;
         return node ? packageRow(node,info) : `<p class="absent">${esc(info)} · Unresolved</p>`;
       }).join(''));
       if (end < source.length) {
@@ -442,7 +446,9 @@ function showEdges(action) {
 
 const guide = `<div class="guide">
   <h3>Open a lockfile</h3>
-  <p>Drop a <code>package-lock.json</code> or <code>yarn.lock</code> anywhere or choose a file. It stays in this tab. The example uses a shortened graph.</p>
+  <p>Drop a <code>package-lock.json</code>, <code>yarn.lock</code> or <code>pnpm-lock.yaml</code> anywhere or choose a file. It stays in this tab. The example uses a shortened graph.</p>
+  <h3>pnpm lockfiles</h3>
+  <p>Each project in the lockfile is a root. The same version can have several copies with different peers or patches. Select the copies button to compare their full resolutions. Counts include each snapshot once.</p>
   <h3>Yarn lockfiles</h3>
   <p>Each resolution counts once, even if several requests select it. Yarn combines production and development dependencies. Peer ranges appear separately because their providers depend on the parent. Yarn Classic lacks project declarations, so the explorer estimates direct dependencies.</p>
   <h3>Find a dependency</h3>
@@ -468,13 +474,16 @@ const actions = {
   after: () => showEdges('after'),
   missing: () => showEdges('missing'),
   inferred: () => showEdges('inferred'),
-  peers: () => dialog('Peer requirements', '<p>These ranges do not identify a provider for each parent. They do not affect removal counts.</p>' +
+  peers: () => dialog('Peer requirements', (graph.manager === 'pnpm' ?
+    '<p>The snapshot has no provider for these peers. Counts include only peers listed under Dependencies.</p>' :
+    '<p>These ranges do not identify a provider for each parent. They do not affect removal counts.</p>') +
     selected.peers.map(peer => `<p class="absent">${tag(peer.kind)} ${esc(peer.name)} <code>${esc(peer.range)}</code></p>`).join('')),
   copies: () => dialog(graph.manager === 'npm' ? 'Installed copies' : 'Resolutions',groupFor(selected).map(node => packageRow(node)).join('')),
   details: () => {
     const declared = graph.direct.get(selected.id) || [];
     dialog(selected.name,`<div class="guide">
       ${selected.actualName ? `<h3>Package name</h3><p>${esc(selected.actualName)}</p>` : ''}
+      ${selected.aliases?.length ? `<h3>Requested as</h3><p>${esc(selected.aliases.join(', '))}</p>` : ''}
       ${selected.version ? `<h3>Version</h3><p>${esc(selected.version)}</p>` : ''}
       <h3>${graph.manager === 'npm' ? 'Location' : 'Resolution'}</h3><p><code>${esc(locationOf(selected))}</code></p>
       ${selected.selectors?.length ? `<h3>Requests</h3><p>${selected.selectors.map(key => `<code>${esc(key)}</code>`).join('<br>')}</p>` : ''}
