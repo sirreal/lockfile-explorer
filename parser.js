@@ -90,6 +90,14 @@
   }
 
   function parseLockfile(lock) {
+    if (typeof lock === 'string') {
+      const source = lock.replace(/^\uFEFF/, '');
+      if (!/^\s*[\[{]/.test(source)) {
+        const parseYarn = typeof module === 'undefined' ? globalThis.parseYarnLock : require('./yarn.js');
+        return parseYarn(source);
+      }
+      lock = JSON.parse(source);
+    }
     record(lock, 'lockfile');
     const version = lock.lockfileVersion;
     if (![1, 2, 3].includes(version)) {
@@ -156,7 +164,7 @@
     for (const [id, node] of nodes) {
       for (const edge of node.edges) edge.to = resolve(id, edge.name);
     }
-    return { name, version, nodes, roots: [...roots], warnings };
+    return { manager: 'npm', name, version, nodes, roots: [...roots], warnings };
   }
 
   globalThis.parseLockfile = parseLockfile;

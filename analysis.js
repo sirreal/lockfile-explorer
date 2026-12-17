@@ -7,6 +7,7 @@ function analyze(lock) {
   const copies = new Map();
   const direct = new Map();
   const missing = [];
+  const inferred = [];
   const owners = new Map();
   const impact = new Map();
   const shared = Symbol('shared');
@@ -20,6 +21,7 @@ function analyze(lock) {
     if (node.id !== '') append(copies, node.actualName || node.name, node);
     for (const edge of node.edges) {
       const request = { ...edge, from: node.id };
+      if (edge.inferred) inferred.push(request);
       if (edge.to === null) {
         missing.push(request);
         continue;
@@ -86,7 +88,7 @@ function analyze(lock) {
     });
   }
 
-  return { ...lock, projects, incoming, copies, direct, multiple, missing, impact, removal, paths,
+  return { ...lock, projects, incoming, copies, direct, multiple, missing, inferred, impact, removal, paths,
     isReachable: id => projects.has(id) || owners.has(id) };
 }
 
