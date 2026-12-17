@@ -68,7 +68,8 @@ body:has(#welcome:not([hidden])) { background: #fcfcff; }
 #drop>i { color: var(--purple); width: 46px; height: 46px; border-radius: 14px; background: #e9e7ff; }
 #drop>i svg { height: 24px; width: 24px; }
 #drop strong { font-size: 16px; letter-spacing: -.35px; }
-#drop code { font-weight: 600; }
+#drop small { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 13px; margin-top: 7px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+#drop code { white-space: nowrap; }
 .buttons { margin-top: 6px; }
 .privacy { justify-content: center; font-weight: 450; font-size: 13.5px; color: var(--muted); margin-top: 18px; gap: 7px; }
 .privacy svg { width: 15px; }
@@ -293,6 +294,7 @@ dialog h2 { overflow-wrap: anywhere; }
   #drop { padding: 23px 7px; }
   .buttons { gap: 8px; }
   #drop strong { font-size: 15px; }
+  #drop small { font-size: 12px; }
   .intro p { font-size: 16px; }
   #welcome { padding-top: 36px; gap: 34px; }
   #preview::before { inset-inline: 0; }

@@ -93,6 +93,10 @@
     if (typeof lock === 'string') {
       const source = lock.replace(/^\uFEFF/, '');
       if (!/^\s*[\[{]/.test(source)) {
+        if (/^lockfileVersion:/m.test(source)) {
+          const parsePnpm = typeof module === 'undefined' ? globalThis.parsePnpmLock : require('./pnpm.js');
+          return parsePnpm(source);
+        }
         const parseYarn = typeof module === 'undefined' ? globalThis.parseYarnLock : require('./yarn.js');
         return parseYarn(source);
       }

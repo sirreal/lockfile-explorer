@@ -1,6 +1,6 @@
 # Lockfile Explorer
 
-Open `index.html` in your browser and drop a `package-lock.json` or `yarn.lock` onto the page. You can also choose a file or explore the example. The file stays in the browser. No server, build step or package installation is required.
+Open `index.html` in your browser and drop a `package-lock.json`, `yarn.lock` or `pnpm-lock.yaml` onto the page. You can also choose a file or explore the example. The file stays in the browser. No server, build step or package installation is required.
 
 ## Explore
 
@@ -17,6 +17,12 @@ Each workspace is a root. Removing a direct dependency drops every project and w
 ### npm
 
 The graph counts each installed path once in lockfile versions 2 and 3. Links point to their targets. Version 1 lacks project declarations, so the explorer treats all top-level entries as direct. This can include hoisted dependencies and understate removal counts.
+
+### pnpm
+
+The explorer reads generated lockfiles in formats 5, 6 and 9. Each project under `importers` is a root. Search by project path, package name or alias. Local `link:` references resolve only to projects listed in the file. Select the unresolved declarations notice to inspect missing targets. Counts exclude those links.
+
+Version 9 counts each entry in `snapshots` once. Two copies of a version can have different peers or patches. Select the copies button to compare their full resolutions. Resolved peers appear under **Dependencies** and count toward removal impact. **Peers** lists any requirements without a provider in the snapshot. Versions 5 and 6 store the graph in `packages`.
 
 ### Yarn
 
