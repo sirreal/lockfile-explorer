@@ -2,7 +2,7 @@
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const read = require('./yarn-reader.js');
+const read = require('../site/yarn-reader.js');
 
 const metadata = '__metadata:\n  version: 10\n  cacheKey: 10\n';
 

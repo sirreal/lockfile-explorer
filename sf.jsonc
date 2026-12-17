@@ -1,0 +1,10 @@
+{
+  // Publish only the site. No build or install step.
+  "build": {
+    "outputDirectory": "site"
+  },
+  "meta": {
+    "title": "Lockfile Explorer",
+    "description": "Explore an npm or Yarn lockfile in the browser: trace why a package is installed and see what removing a dependency would remove with it."
+  }
+}
