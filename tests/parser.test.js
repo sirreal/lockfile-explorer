@@ -2,7 +2,7 @@
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const parse = require('./parser.js');
+const parse = require('../site/parser.js');
 
 const modern = packages => parse({ lockfileVersion: 3, packages });
 const edges = (graph, id = '') => Object.fromEntries(graph.nodes.get(id).edges.map(edge => [edge.name, edge]));

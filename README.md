@@ -1,6 +1,6 @@
 # Lockfile Explorer
 
-Open `index.html` in your browser and drop a `package-lock.json`, `yarn.lock` or `pnpm-lock.yaml` onto the page. You can also choose a file or explore the example. The file stays in the browser. No server, build step or package installation is required.
+Open `site/index.html` in your browser and drop a `package-lock.json`, `yarn.lock` or `pnpm-lock.yaml` onto the page. You can also choose a file or explore the example. The file stays in the browser. No server, build step or package installation is required.
 
 ## Explore
 
@@ -32,6 +32,11 @@ If a request has no matching selector, the explorer labels a single same-name re
 
 Yarn Classic omits project declarations. The explorer treats entries with an unreferenced selector as direct. This estimate can miss a direct dependency if another package requests the same range.
 
+## Layout
+
+- `site/` holds the published files. `sf.jsonc` tells Spacefast to publish only this folder.
+- `tests/` holds the unit tests.
+
 ## Tests
 
-Run `node --test` with a recent Node.js release. Tests use only built-in modules.
+Run `node --test` from the repository root with a recent Node.js release. Tests use only built-in modules. GitHub Actions runs them on every push to `main` and every pull request.

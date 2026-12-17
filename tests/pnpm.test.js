@@ -2,8 +2,8 @@
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const parse = require('./parser.js');
-const analyze = require('./analysis.js');
+const parse = require('../site/parser.js');
+const analyze = require('../site/analysis.js');
 
 const workspace = `lockfileVersion: '9.0'
 
