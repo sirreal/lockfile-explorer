@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const analyze = require('./analysis.js');
+const analyze = require('../site/analysis.js');
 
 function graph(edges, roots = ['']) {
   return analyze({
