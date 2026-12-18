@@ -158,7 +158,6 @@ function filterList() {
   const query = $('#search').value.trim().toLowerCase();
   const kind = $('#kind').value;
   const source = $('#workspace').value;
-  const sorted = $('#sort').value;
   matches = packages.filter(node => {
     if (node.id === '' || (mode === 'direct' && !graph.direct.has(node.id)) ||
       (mode === 'multiple' && !graph.multiple.has(node.id))) return false;
