@@ -158,7 +158,6 @@ function filterList() {
   const query = $('#search').value.trim().toLowerCase();
   const kind = $('#kind').value;
   const source = $('#workspace').value;
-  const sorted = $('#sort').value;
   matches = packages.filter(node => {
     if (node.id === '' || (mode === 'direct' && !graph.direct.has(node.id)) ||
       (mode === 'multiple' && !graph.multiple.has(node.id))) return false;
@@ -170,7 +169,6 @@ function filterList() {
       (!kind || e.kind === kind || (e.kind === 'optional-peer' && ['peer','optional'].includes(kind))));
   }).sort((a,b) => valueOf(b) - valueOf(a) || byName(a,b));
   $('#matches').textContent = count(matches.length, 'result');
-  $('#sort').style.width = (sortNames[sorted].length * .52 + .8) + 'em';
   $('#list').innerHTML = matches.length ? '' : empty(packages.length === 1 ? 'No packages in this lockfile.' : 'No matching packages.');
   $('#list').scrollTop = 0;
   shown = 0;
