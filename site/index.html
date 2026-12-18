@@ -19,7 +19,7 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header>
+<header class="site-header">
 	<nav class="site-nav" aria-label="sirre.al">
 		<ul>
 			<li><b><a class="globe" href="https://sirre.al/" rel="home">sirre.al</a></b></li>
@@ -28,18 +28,17 @@
 			<li><a href="https://sirre.al/fun/">Fun</a></li>
 		</ul>
 	</nav>
-	<hr>
+	<h1 id="tool-title">Lockfile Explorer</h1>
+	<div class="site-actions">
+		<button type="button" data-action="guide">Help</button>
+		<button type="button" id="open" data-action="open" hidden>Open file</button>
+	</div>
 </header>
-  <main id="main" tabindex="-1" class="shell">
-    <h1>Lockfile Explorer</h1>
+  <main id="main" tabindex="-1" aria-labelledby="tool-title" class="shell">
     <div class="top">
-      <a href="./index.html" id="picker">File picker</a>
       <div id="project" hidden></div>
-      <div class="actions">
-        <button type="button" class="plain" data-action="guide" aria-label="How it works"><i data-icon="help"></i><span>How it works</span></button>
-        <button type="button" class="primary small" id="open" data-action="open" hidden><i data-icon="folder"></i>Open file</button>
-        <input type="file" id="file" accept=".json,.lock,.yaml,.yml,application/json,application/yaml" hidden>
-      </div>
+      <a href="./index.html" id="picker">File picker</a>
+      <input type="file" id="file" accept=".json,.lock,.yaml,.yml,application/json,application/yaml" hidden>
     </div>
     <p id="error" role="alert" hidden></p>
     <section id="welcome" aria-labelledby="intro">

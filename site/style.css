@@ -18,18 +18,18 @@ code, kbd, .version, .route>div:first-child span:last-child { font-family: var(-
 code, small { font-size: 1rem; }
 h3 { font-size: 1.125rem; }
 .sr { position: absolute; height: 1px; width: 1px; overflow: hidden; clip-path: inset(50%); }
-.row, .actions, .buttons, .top, .meta, .identity, .travel, .privacy, #project { display: flex; align-items: center; gap: .75rem; }
+.row, .buttons, .top, .meta, .identity, .travel, .privacy { display: flex; align-items: center; gap: .75rem; }
 .row { justify-content: space-between; }
-.top, .actions, .buttons, #project { flex-wrap: wrap; justify-content: center; }
-.top { font-size: 1rem; }
-.top:has(#project[hidden]) #picker { display: none; }
+.buttons { flex-wrap: wrap; justify-content: center; }
+.top { flex-wrap: wrap; gap: .375rem .75rem; font-size: 1rem; }
+.top:has(#project[hidden]) { display: none; }
 .icon, .filters { width: 2rem; height: 2rem; flex-shrink: 0; padding: 0; }
 #welcome {
   display: grid;
   max-width: 72rem;
-  margin: 1.5rem auto;
+  margin: 0 auto 1.5rem;
   grid-template-columns: minmax(0,1fr) minmax(34rem,1.15fr);
-  align-items: center;
+  align-items: start;
   gap: 2rem;
 }
 .intro p { margin: .75rem 0 1rem; }
@@ -47,7 +47,7 @@ h3 { font-size: 1.125rem; }
 .preview-node.root, .focus-node { color: white; background: var(--link); }
 .preview-node:focus-visible, .focus-node:focus-visible { outline-color: #000; }
 
-#project { min-width: 0; }
+#project { display: contents; }
 #project button { min-width: 0; }
 #project strong, .result strong, .node strong, .node small, .identity h2, .version { overflow-wrap: anywhere; min-width: 0; }
 .format { color: var(--muted); }
