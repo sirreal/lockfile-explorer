@@ -12,5 +12,9 @@ test('the page links to sirre.al, Spacefast and the project source', () => {
 
   assert.ok(header.includes('href="https://sirre.al/"'));
   assert.ok(badge?.includes('aria-label="Made with Spacefast"'));
-  assert.ok(links.some(tag => tag.includes('href="https://github.com/sirreal/lockfile-explorer"')));
+  const source = links.find(tag => tag.includes('href="https://github.com/sirreal/lockfile-explorer"'));
+  assert.ok(source);
+  const contents = footer.split(source)[1].split('</a>')[0];
+  assert.match(contents, /<svg [^>]*aria-hidden="true"/);
+  assert.match(contents, />GitHub</);
 });
