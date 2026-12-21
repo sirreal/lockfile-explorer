@@ -154,9 +154,6 @@ button[aria-pressed=true], .filters[aria-expanded=true] { background:white; bord
 .chip { color: var(--ink); padding: 7px 9px; flex-wrap: wrap; max-width: 100%; }
 .chip:last-child { color: var(--link); border-color: #888; background: var(--light); }
 .chip:hover { border-color: var(--link); }
-.site-foot { display: flex; justify-content: flex-start; padding-block: 4px 22px; }
-.made-with { display: block; color: var(--ink); padding: .25rem; }
-.made-with svg { display: block; width: auto; height: 15px; }
 #overlay { position: fixed; inset: 0; display: grid; place-items: center; background: #efeefff5; pointer-events: none; z-index: 2; }
 #overlay div { display: flex; align-items: center; gap: 14px; padding: 7vw; border: 2px dashed #a9a0fa; color: var(--link); }
 #overlay svg { width: 32px; height: 32px; }
