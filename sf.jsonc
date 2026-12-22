@@ -1,4 +1,5 @@
 {
+  "$schema": "https://spacefast.com/schemas/sf.json",
   // Publish only the site. No build or install step.
   "build": {
     "outputDirectory": "site"
